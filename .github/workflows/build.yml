@@ -21,8 +21,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: setup android sdk
-        uses: android-actions/setup-android@v3
+      - name: setup android sdk manually
+        run: |
+          set -x
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          cd /tmp
+          curl -sSL -o cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline.zip -d /tmp/cmd
+          mv /tmp/cmd/cmdline-tools "$SDK/cmdline-tools/latest"
+          export ANDROID_HOME="$SDK"
+          export ANDROID_SDK_ROOT="$SDK"
+          echo "$SDK/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" 'platform-tools' 'platforms;android-34' 'build-tools;34.0.0' > /tmp/sdk.log 2>&1 || (tail -40 /tmp/sdk.log; exit 1)
+          echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+          ls "$SDK"
 
       - name: copy web into assets
         run: |
@@ -61,8 +76,8 @@ jobs:
             cp out/luyi.apk dist/luyi.apk
             git config user.name  'luyi-bot'
             git config user.email 'bot@local'
-            git add dist/luyi.apk
-            git commit -m 'build: apk '$(date -u +%Y%m%d%H%M) || echo 'no change'
+            git add -f dist/luyi.apk
+            git commit -m "build: apk $(date -u +%Y%m%d%H%M)" || echo 'no change'
             git push
           else
             echo 'APK not produced'
