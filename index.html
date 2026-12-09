@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>录忆</title>
+<style>
+:root{
+  --bg:#12100f; --bg2:#1a1715; --bg3:#221d1a;
+  --line:#332b26; --tx:#ece5dc; --tx2:#9b8f83;
+  --hi:#c8102e; --hi2:#e8b04b;
+  --ok:#4caf7d; --warn:#e0a030; --err:#d94848;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
+  font:15px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+a{color:var(--hi2)}
+
+header{position:sticky;top:0;z-index:30;background:rgba(18,16,15,.94);
+  backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.hrow{display:flex;align-items:center;gap:8px}
+.brand{font-size:18px;font-weight:700;letter-spacing:.14em;color:var(--tx)}
+.brand b{color:var(--hi2);font-weight:700}
+.spacer{flex:1}
+.iconbtn{border:1px solid var(--line);background:var(--bg2);color:var(--tx);
+  border-radius:9px;padding:7px 11px;font-size:13px;cursor:pointer}
+.iconbtn:active{background:var(--bg3)}
+.iconbtn.on{border-color:var(--hi2);color:var(--hi2)}
+.searchbar{margin-top:9px;display:flex;gap:7px}
+input[type=text],input[type=password],textarea{
+  width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--tx);
+  border-radius:9px;padding:9px 11px;font-size:14px;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--hi2)}
+textarea{resize:vertical;min-height:74px;line-height:1.5}
+
+.list{padding:10px 12px 0}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+  padding:11px 12px;margin-bottom:9px;cursor:pointer;position:relative}
+.card:active{background:var(--bg3)}
+.card .t{font-weight:600;font-size:15px;color:var(--tx);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:56px}
+.card .m{font-size:12px;color:var(--tx2);margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .tagline{font-size:11.5px;color:var(--hi2);opacity:.75;margin-top:4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .ops{position:absolute;top:9px;right:9px;display:flex;gap:5px}
+.mini{border:1px solid var(--line);background:transparent;color:var(--tx2);
+  border-radius:7px;padding:3px 7px;font-size:11px;cursor:pointer}
+.mini:active{color:var(--hi2);border-color:var(--hi2)}
+.empty{text-align:center;color:var(--tx2);font-size:13px;padding:56px 20px;line-height:2}
+
+footer.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(18,16,15,.96);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);
+  padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+  display:flex;gap:8px}
+.btn{flex:1;border:1px solid var(--line);background:var(--bg2);color:var(--tx);
+  border-radius:10px;padding:11px 8px;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:inherit}
+.btn:active{background:var(--bg3)}
+.btn.pri{background:var(--hi);border-color:var(--hi);color:#fff}
+.btn.ghost{flex:0 0 auto;padding:11px 14px}
+
+.mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);
+  display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{width:100%;max-width:720px;max-height:92vh;overflow-y:auto;
+  background:var(--bg);border:1px solid var(--line);border-bottom:none;
+  border-radius:16px 16px 0 0;
+  padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:.06em}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--tx2);margin-bottom:5px;
+  letter-spacing:.05em}
+.field label b{color:var(--hi2);font-weight:600}
+.duo{display:flex;gap:8px}
+.duo>*{flex:1}
+.rowline{display:flex;gap:8px;margin-top:12px}
+.hint{font-size:11.5px;color:var(--tx2);line-height:1.7;margin-top:6px}
+.hint code{background:var(--bg3);padding:1px 5px;border-radius:4px;color:var(--hi2)}
+
+.toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(14px);z-index:90;opacity:0;
+  background:var(--bg3);border:1px solid var(--line);color:var(--tx);
+  padding:9px 16px;border-radius:99px;font-size:13px;pointer-events:none;
+  transition:.22s;white-space:nowrap;max-width:88vw;overflow:hidden}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:var(--err);color:#f0b0b0}
+.toast.ok{border-color:var(--ok);color:#a8e0c0}
+
+.status{font-size:11.5px;padding:2px 8px;border-radius:99px;
+  border:1px solid var(--line);color:var(--tx2)}
+.status.live{border-color:var(--ok);color:var(--ok)}
+.status.off{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="brand">录<b>忆</b></div>
+    <span id="syncBadge" class="status off">本地</span>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="btnSet">设置</button>
+  </div>
+  <div class="searchbar">
+    <input type="text" id="q" placeholder="搜标题 / 提示词内容">
+  </div>
+</header>
+
+<div class="list" id="list"></div>
+
+<footer class="dock">
+  <button class="btn pri" id="btnNew">新建模板</button>
+  <button class="btn ghost" id="btnExport">导出</button>
+  <button class="btn ghost" id="btnImport">导入</button>
+</footer>
+
+<div class="mask" id="maskEdit">
+  <div class="sheet">
+    <h2 id="editTitle">新建模板</h2>
+    <div class="field">
+      <label>标题 <b>*</b></label>
+      <input type="text" id="fTitle" placeholder="例：Anima 夜景 单人">
+    </div>
+    <div class="field">
+      <label>正向提示</label>
+      <textarea id="fPos" placeholder="masterpiece, best quality, ..."></textarea>
+    </div>
+    <div class="field">
+      <label>否定提示</label>
+      <textarea id="fNeg" placeholder="worst quality, low quality, ..."></textarea>
+    </div>
+    <div class="field">
+      <label>备注（可选，只给自己看）</label>
+      <input type="text" id="fNote" placeholder="底模 / CFG / 采样器 / 种子">
+    </div>
+    <div class="rowline">
+      <button class="btn pri" id="btnSave">保存</button>
+      <button class="btn" id="btnCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="maskSet">
+  <div class="sheet">
+    <h2>设置</h2>
+    <div class="field">
+      <label>GitHub 用户名</label>
+      <input type="text" id="sUser" placeholder="例如 bajii5201">
+    </div>
+    <div class="field">
+      <label>仓库名</label>
+      <input type="text" id="sRepo" value="录忆">
+    </div>
+    <div class="field">
+      <label>文件路径</label>
+      <input type="text" id="sPath" value="data/prompts.json">
+    </div>
+    <div class="field">
+      <label>Token（classic，勾 <b>repo</b>）</label>
+      <input type="password" id="sToken" placeholder="ghp_...">
+      <div class="hint">只存在本机浏览器里，不会发到别处。仅用于读写上面那个仓库。</div>
+    </div>
+    <div class="field">
+      <label>分支</label>
+      <input type="text" id="sBranch" value="main">
+    </div>
+    <div class="rowline">
+      <button class="btn" id="btnPull">从仓库拉取</button>
+      <button class="btn" id="btnPush">推到仓库</button>
+    </div>
+    <div class="rowline">
+      <button class="btn pri" id="btnSetSave">保存设置</button>
+      <button class="btn" id="btnSetClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+var K_ITEMS='luyi.items.v1';
+var K_CFG='luyi.cfg.v1';
+var ENT=[];
+var CFG={user:'',repo:'录忆',path:'data/prompts.json',token:'',branch:'main'};
+var editingId=null;
+var Q=String.fromCharCode;      /* 引号一律靠它生成，躲开编辑通道 */
+
+function $(id){return document.getElementById(id);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function now(){return new Date().toISOString();}
+
+function toast(msg,kind){
+  var t=$('toast');
+  t.textContent=msg;
+  t.className='toast on'+(kind?' '+kind:'');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(function(){t.className='toast'+(kind?' '+kind:'');},2200);
+}
+
+/* ---------- 存储 ---------- */
+function loadItems(){
+  try{
+    var raw=localStorage.getItem(K_ITEMS);
+    ENT=raw?JSON.parse(raw):[];
+    if(!Array.isArray(ENT)) ENT=[];
+  }catch(e){ ENT=[]; }
+}
+function saveItems(){
+  try{ localStorage.setItem(K_ITEMS,JSON.stringify(ENT)); }
+  catch(e){ toast('本地存不下了，先导出备份','err'); }
+}
+function loadCfg(){
+  try{
+    var raw=localStorage.getItem(K_CFG);
+    if(raw){ var o=JSON.parse(raw); for(var k in CFG){ if(o[k]!==undefined) CFG[k]=o[k]; } }
+  }catch(e){}
+}
+function saveCfg(){
+  try{ localStorage.setItem(K_CFG,JSON.stringify(CFG)); }catch(e){}
+}
+
+/* ---------- 列表 ---------- */
+function matches(it,kw){
+  if(!kw) return true;
+  var k=kw.toLowerCase();
+  return (it.title||'').toLowerCase().indexOf(k)>=0
+      || (it.pos||'').toLowerCase().indexOf(k)>=0
+      || (it.neg||'').toLowerCase().indexOf(k)>=0
+      || (it.note||'').toLowerCase().indexOf(k)>=0;
+}
+
+function render(){
+  var kw=($('q').value||'').trim();
+  var box=$('list');
+  var rows=ENT.filter(function(it){return matches(it,kw);});
+  rows.sort(function(a,b){ return (b.updated||'').localeCompare(a.updated||''); });
+
+  if(!rows.length){
+    box.innerHTML='<div class="empty">'
+      +(ENT.length?'没搜到。<br>换个词试试。':'还没有模板。<br>点下面「新建模板」起一条。')
+      +'</div>';
+    return;
+  }
+
+  var out=[];
+  for(var i=0;i<rows.length;i++){
+    var it=rows[i];
+    var posS=(it.pos||'').replace(/\s+/g,' ').slice(0,60);
+    var noteS=(it.note||'').slice(0,40);
+    out.push('<div class="card" data-id="'+it.id+'">'
+      +'<div class="t">'+esc(it.title||'(无标题)')+'</div>'
+      +'<div class="m">'+esc(posS||'(正向为空)')+'</div>'
+      +(noteS?'<div class="tagline">'+esc(noteS)+'</div>':'')
+      +'<div class="ops">'
+      +'<button class="mini" data-act="copy">复制</button>'
+      +'<button class="mini" data-act="del">删</button>'
+      +'</div></div>');
+  }
+  box.innerHTML=out.join('');
+}
+
+function esc(s){
+  s=String(s==null?'':s);
+  var out='',i,ch;
+  for(i=0;i<s.length;i++){
+    ch=s[i];
+    if(ch===Q(38)) out+=Q(38,97,109,112,59);
+    else if(ch===Q(60)) out+=Q(38,108,116,59);
+    else if(ch===Q(62)) out+=Q(38,103,116,59);
+    else if(ch===Q(34)) out+=Q(38,113,117,111,116,59);
+    else out+=ch;
+  }
+  return out;
+}
+
+/* ---------- 编辑面板 ---------- */
+function openEdit(it){
+  editingId=it?it.id:null;
+  $('editTitle').textContent=it?'编辑模板':'新建模板';
+  $('fTitle').value=it?it.title||'':'';
+  $('fPos').value=it?it.pos||'':'';
+  $('fNeg').value=it?it.neg||'':'';
+  $('fNote').value=it?it.note||'':'';
+  $('maskEdit').classList.add('on');
+  setTimeout(function(){ $('fTitle').focus(); },80);
+}
+function closeEdit(){ $('maskEdit').classList.remove('on'); editingId=null; }
+
+function doSave(){
+  var title=($('fTitle').value||'').trim();
+  if(!title){ toast('标题得有一个','err'); $('fTitle').focus(); return; }
+  var pos=$('fPos').value||'';
+  var neg=$('fNeg').value||'';
+  var note=($('fNote').value||'').trim();
+  var t=now();
+
+  if(editingId){
+    for(var i=0;i<ENT.length;i++){
+      if(ENT[i].id===editingId){
+        ENT[i].title=title; ENT[i].pos=pos; ENT[i].neg=neg;
+        ENT[i].note=note; ENT[i].updated=t;
+        break;
+      }
+    }
+  }else{
+    ENT.push({id:uid(),title:title,pos:pos,neg:neg,note:note,created:t,updated:t});
+  }
+  saveItems(); render(); closeEdit();
+  toast('存好了','ok');
+  if(CFG.user&&CFG.repo&&CFG.token) pushRemote(true);
+}
+
+function delItem(id){
+  if(!confirm('删掉这条？删了找不回来。')) return;
+  ENT=ENT.filter(function(x){return x.id!==id;});
+  saveItems(); render(); toast('删了');
+}
+
+function copyItem(id){
+  var it=null;
+  for(var i=0;i<ENT.length;i++){ if(ENT[i].id===id){ it=ENT[i]; break; } }
+  if(!it) return;
+  var txt='【正向】\n'+(it.pos||'')+'\n\n【否定】\n'+(it.neg||'');
+  copyText(txt);
+}
+
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('复制了','ok');},fallback);
+  }else fallback();
+
+  function fallback(){
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('复制了','ok'); }
+    catch(e){ toast('复制失败，手动选一下吧','err'); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ---------- 导入导出 ---------- */
+function exportAll(){
+  var data=JSON.stringify({app:'luyi',version:1,exported:now(),items:ENT},null,2);
+  var blob=new Blob([data],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='prompts-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); },400);
+  toast('导出 '+ENT.length+' 条','ok');
+}
+
+function importFile(){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];
+    if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var o=JSON.parse(r.result);
+        var arr=Array.isArray(o)?o:(o.items||[]);
+        if(!Array.isArray(arr)||!arr.length){ toast('这文件里没条目','err'); return; }
+        var n=0;
+        for(var i=0;i<arr.length;i++){
+          var x=arr[i];
+          if(!x||!x.title) continue;
+          ENT.push({
+            id:uid(),title:String(x.title),pos:String(x.pos||''),
+            neg:String(x.neg||''),note:String(x.note||''),
+            created:x.created||now(),updated:x.updated||now()
+          });
+          n++;
+        }
+        saveItems(); render();
+        toast('导入 '+n+' 条','ok');
+      }catch(e){ toast('JSON 读不了','err'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ---------- GitHub 同步 ---------- */
+function apiUrl(){
+  return 'https://api.github.com/repos/'+encodeURIComponent(CFG.user)
+    +'/'+encodeURIComponent(CFG.repo)+'/contents/'+CFG.path;
+}
+function cfgReady(){
+  return !!(CFG.user&&CFG.repo&&CFG.path&&CFG.token);
+}
+function setBadge(state,txt){
+  var b=$('syncBadge');
+  b.className='status '+state;
+  b.textContent=txt;
+}
+function b64enc(str){
+  var bytes=new TextEncoder().encode(str),bin='',i;
+  for(i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64dec(b64){
+  var raw=atob(String(b64).replace(/\s/g,''));
+  var bytes=new Uint8Array(raw.length),i;
+  for(i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function ghGet(){
+  if(!cfgReady()) return Promise.reject(new Error('设置没填全'));
+  return fetch(apiUrl()+'?ref='+encodeURIComponent(CFG.branch),{
+    headers:{'Authorization':'token '+CFG.token,'Accept':'application/vnd.github+json'}
+  }).then(function(r){
+    if(r.status===404) return null;
+    if(!r.ok) return r.text().then(function(t){ throw new Error('读取失败 '+r.status+'：'+t.slice(0,120)); });
+    return r.json();
+  });
+}
+
+function pushRemote(silent){
+  if(!cfgReady()){ if(!silent) toast('设置里把用户、仓库、token 填上','err'); return; }
+  var payload=JSON.stringify({app:'luyi',version:1,updated:now(),items:ENT},null,2);
+  ghGet().then(function(cur){
+    var body={message:'录忆：同步 '+ENT.length+' 条 '+new Date().toLocaleString('zh-CN'),content:b64enc(payload),branch:CFG.branch};
+    if(cur&&cur.sha) body.sha=cur.sha;
+    return fetch(apiUrl(),{
+      method:'PUT',
+      headers:{'Authorization':'token '+CFG.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(r.status+'：'+t.slice(0,140)); });
+    setBadge('live','已同步');
+    if(!silent) toast('推到仓库了','ok'); else toast('已自动同步','ok');
+  }).catch(function(e){
+    setBadge('off',silent?'本地':'本地');
+    toast('同步失败：'+e.message,'err');
+  });
+}
+
+function pullRemote(){
+  if(!cfgReady()){ toast('设置里把用户、仓库、token 填上','err'); return; }
+  setBadge('','拉取中');
+  ghGet().then(function(cur){
+    if(!cur||!cur.content){ setBadge('off','本地'); toast('仓库里还没有这个文件','err'); return; }
+    var o=JSON.parse(b64dec(cur.content));
+    var arr=Array.isArray(o)?o:(o.items||[]);
+    if(!Array.isArray(arr)){ setBadge('off','本地'); toast('文件格式不对','err'); return; }
+    var exist={},i,n=0;
+    for(i=0;i<ENT.length;i++) exist[ENT[i].id]=1;
+    for(i=0;i<arr.length;i++){
+      var x=arr[i];
+      if(!x||!x.title) continue;
+      if(x.id&&exist[x.id]) continue;
+      ENT.push({
+        id:x.id||uid(),title:String(x.title),pos:String(x.pos||''),
+        neg:String(x.neg||''),note:String(x.note||''),
+        created:x.created||now(),updated:x.updated||now()
+      });
+      n++;
+    }
+    saveItems(); render();
+    setBadge('live','已同步');
+    toast('拉回 '+n+' 条');
+  }).catch(function(e){
+    setBadge('off','本地');
+    toast('拉取失败：'+e.message,'err');
+  });
+}
+
+/* ---------- 设置面板 ---------- */
+function openSet(){
+  $('sUser').value=CFG.user||'';
+  $('sRepo').value=CFG.repo||'';
+  $('sPath').value=CFG.path||'';
+  $('sToken').value=CFG.token||'';
+  $('sBranch').value=CFG.branch||'main';
+  $('maskSet').classList.add('on');
+}
+function readSet(){
+  CFG.user=($('sUser').value||'').trim().replace(/^@/,'');
+  CFG.repo=($('sRepo').value||'').trim();
+  CFG.path=($('sPath').value||'').trim().replace(/^\//,'');
+  CFG.token=($('sToken').value||'').trim();
+  CFG.branch=($('sBranch').value||'main').trim()||'main';
+  saveCfg();
+}
+
+/* ---------- 绑定 ---------- */
+function bind(){
+  $('btnNew').onclick=function(){ openEdit(null); };
+  $('btnExport').onclick=exportAll;
+  $('btnImport').onclick=importFile;
+  $('btnSet').onclick=openSet;
+
+  $('btnSave').onclick=doSave;
+  $('btnCancel').onclick=closeEdit;
+
+  $('btnSetSave').onclick=function(){ readSet(); toast('设置存了','ok'); $('maskSet').classList.remove('on'); };
+  $('btnSetClose').onclick=function(){ $('maskSet').classList.remove('on'); };
+  $('btnPush').onclick=function(){ readSet(); pushRemote(false); };
+  $('btnPull').onclick=function(){ readSet(); pullRemote(); };
+
+  $('q').addEventListener('input',render);
+
+  $('list').addEventListener('click',function(e){
+    var card=e.target.closest?e.target.closest('.card'):null;
+    if(!card) return;
+    var id=card.getAttribute('data-id');
+    var act=e.target.getAttribute&&e.target.getAttribute('data-act');
+    if(act==='copy'){ e.stopPropagation(); copyItem(id); return; }
+    if(act==='del'){ e.stopPropagation(); delItem(id); return; }
+    var it=null,i;
+    for(i=0;i<ENT.length;i++){ if(ENT[i].id===id){ it=ENT[i]; break; } }
+    if(it) openEdit(it);
+  });
+
+  $('maskEdit').addEventListener('click',function(e){
+    if(e.target===$('maskEdit')) closeEdit();
+  });
+  $('maskSet').addEventListener('click',function(e){
+    if(e.target===$('maskSet')) $('maskSet').classList.remove('on');
+  });
+}
+
+/* ---------- 启动 ---------- */
+loadCfg();
+loadItems();
+bind();
+render();
+setBadge(cfgReady()?'live':'off',cfgReady()?'已连':'本地');
+if(!ENT.length) $('q').placeholder='搜标题 / 提示词内容';
+
+})();
+</script>
+</body>
+</html>
