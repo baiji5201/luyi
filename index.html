@@ -134,8 +134,24 @@ footer.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;
       <textarea id="fNeg" placeholder="worst quality, low quality, ..."></textarea>
     </div>
     <div class="field">
+      <label>底模（可选）</label>
+      <input type="text" id="fModel" placeholder="如 Anima / base-v1.0">
+    </div>
+    <div class="field">
+      <label>CFG（可选）</label>
+      <input type="text" id="fCfg" placeholder="如 4">
+    </div>
+    <div class="field">
+      <label>采样器（可选）</label>
+      <input type="text" id="fSampler" placeholder="如 ER SDE / Euler a">
+    </div>
+    <div class="field">
+      <label>种子（可选）</label>
+      <input type="text" id="fSeed" placeholder="如 2370745161">
+    </div>
+    <div class="field">
       <label>备注（可选，只给自己看）</label>
-      <input type="text" id="fNote" placeholder="底模 / CFG / 采样器 / 种子">
+      <input type="text" id="fNote" placeholder="其他想记的，随便写">
     </div>
     <div class="rowline">
       <button class="btn pri" id="btnSave">保存</button>
@@ -233,7 +249,19 @@ function matches(it,kw){
   return (it.title||'').toLowerCase().indexOf(k)>=0
       || (it.pos||'').toLowerCase().indexOf(k)>=0
       || (it.neg||'').toLowerCase().indexOf(k)>=0
-      || (it.note||'').toLowerCase().indexOf(k)>=0;
+      || (it.note||'').toLowerCase().indexOf(k)>=0
+      || (noteLine(it)||'').toLowerCase().indexOf(k)>=0;
+}
+
+function noteLine(it){
+  var a=[];
+  if(it.model) a.push('底模:'+it.model);
+  if(it.cfg) a.push('CFG:'+it.cfg);
+  if(it.sampler) a.push('采样:'+it.sampler);
+  if(it.seed) a.push('种子:'+it.seed);
+  var s=a.join(' · ');
+  if(it.note) s=s?s+' · '+it.note:it.note;
+  return s;
 }
 
 function render(){
@@ -253,7 +281,7 @@ function render(){
   for(var i=0;i<rows.length;i++){
     var it=rows[i];
     var posS=(it.pos||'').replace(/\s+/g,' ').slice(0,60);
-    var noteS=(it.note||'').slice(0,40);
+    var noteS=noteLine(it).slice(0,60);
     out.push('<div class="card" data-id="'+it.id+'">'
       +'<div class="t">'+esc(it.title||'(无标题)')+'</div>'
       +'<div class="m">'+esc(posS||'(正向为空)')+'</div>'
@@ -288,6 +316,10 @@ function openEdit(it){
   $('fPos').value=it?it.pos||'':'';
   $('fNeg').value=it?it.neg||'':'';
   $('fNote').value=it?it.note||'':'';
+  $('fModel').value=it?it.model||'':'';
+  $('fCfg').value=it?(it.cfg||''):'';
+  $('fSampler').value=it?it.sampler||'':'';
+  $('fSeed').value=it?(it.seed||''):'';
   $('maskEdit').classList.add('on');
   setTimeout(function(){ $('fTitle').focus(); },80);
 }
@@ -299,6 +331,10 @@ function doSave(){
   var pos=$('fPos').value||'';
   var neg=$('fNeg').value||'';
   var note=($('fNote').value||'').trim();
+  var mModel=($('fModel').value||'').trim();
+  var mCfg=($('fCfg').value||'').trim();
+  var mSampler=($('fSampler').value||'').trim();
+  var mSeed=($('fSeed').value||'').trim();
   var t=now();
 
   if(editingId){
@@ -306,11 +342,14 @@ function doSave(){
       if(ENT[i].id===editingId){
         ENT[i].title=title; ENT[i].pos=pos; ENT[i].neg=neg;
         ENT[i].note=note; ENT[i].updated=t;
+        ENT[i].model=mModel; ENT[i].cfg=mCfg;
+        ENT[i].sampler=mSampler; ENT[i].seed=mSeed;
         break;
       }
     }
   }else{
-    ENT.push({id:uid(),title:title,pos:pos,neg:neg,note:note,created:t,updated:t});
+    ENT.push({id:uid(),title:title,pos:pos,neg:neg,note:note,
+      model:mModel,cfg:mCfg,sampler:mSampler,seed:mSeed,created:t,updated:t});
   }
   saveItems(); render(); closeEdit();
   toast('存好了','ok');
@@ -377,6 +416,8 @@ function importFile(){
           ENT.push({
             id:uid(),title:String(x.title),pos:String(x.pos||''),
             neg:String(x.neg||''),note:String(x.note||''),
+            model:String(x.model||''),cfg:String(x.cfg||''),
+            sampler:String(x.sampler||''),seed:String(x.seed||''),
             created:x.created||now(),updated:x.updated||now()
           });
           n++;
@@ -464,6 +505,8 @@ function pullRemote(){
       ENT.push({
         id:x.id||uid(),title:String(x.title),pos:String(x.pos||''),
         neg:String(x.neg||''),note:String(x.note||''),
+        model:String(x.model||''),cfg:String(x.cfg||''),
+        sampler:String(x.sampler||''),seed:String(x.seed||''),
         created:x.created||now(),updated:x.updated||now()
       });
       n++;
