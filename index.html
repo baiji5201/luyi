@@ -130,8 +130,16 @@ footer.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;
       <textarea id="fPos" placeholder="masterpiece, best quality, ..."></textarea>
     </div>
     <div class="field">
+      <label>正向中文对照（可选）</label>
+      <textarea id="fPosZh" placeholder="用中文记一下这串词的意思，方便以后改"></textarea>
+    </div>
+    <div class="field">
       <label>否定提示</label>
       <textarea id="fNeg" placeholder="worst quality, low quality, ..."></textarea>
+    </div>
+    <div class="field">
+      <label>否定中文对照（可选）</label>
+      <textarea id="fNegZh" placeholder="用中文记一下这串否定词的意思"></textarea>
     </div>
     <div class="field">
       <label>底模（可选）</label>
@@ -250,6 +258,8 @@ function matches(it,kw){
       || (it.pos||'').toLowerCase().indexOf(k)>=0
       || (it.neg||'').toLowerCase().indexOf(k)>=0
       || (it.note||'').toLowerCase().indexOf(k)>=0
+      || (it.posZh||'').toLowerCase().indexOf(k)>=0
+      || (it.negZh||'').toLowerCase().indexOf(k)>=0
       || (noteLine(it)||'').toLowerCase().indexOf(k)>=0;
 }
 
@@ -285,6 +295,7 @@ function render(){
     out.push('<div class="card" data-id="'+it.id+'">'
       +'<div class="t">'+esc(it.title||'(无标题)')+'</div>'
       +'<div class="m">'+esc(posS||'(正向为空)')+'</div>'
+      +(it.posZh?'<div class="tagline">'+esc((it.posZh||'').replace(/\s+/g,' ').slice(0,50))+'</div>':'')
       +(noteS?'<div class="tagline">'+esc(noteS)+'</div>':'')
       +'<div class="ops">'
       +'<button class="mini" data-act="copy">复制</button>'
@@ -315,6 +326,8 @@ function openEdit(it){
   $('fTitle').value=it?it.title||'':'';
   $('fPos').value=it?it.pos||'':'';
   $('fNeg').value=it?it.neg||'':'';
+  $('fPosZh').value=it?it.posZh||'':'';
+  $('fNegZh').value=it?it.negZh||'':'';
   $('fNote').value=it?it.note||'':'';
   $('fModel').value=it?it.model||'':'';
   $('fCfg').value=it?(it.cfg||''):'';
@@ -330,6 +343,8 @@ function doSave(){
   if(!title){ toast('标题得有一个','err'); $('fTitle').focus(); return; }
   var pos=$('fPos').value||'';
   var neg=$('fNeg').value||'';
+  var posZh=($('fPosZh').value||'').trim();
+  var negZh=($('fNegZh').value||'').trim();
   var note=($('fNote').value||'').trim();
   var mModel=($('fModel').value||'').trim();
   var mCfg=($('fCfg').value||'').trim();
@@ -341,6 +356,7 @@ function doSave(){
     for(var i=0;i<ENT.length;i++){
       if(ENT[i].id===editingId){
         ENT[i].title=title; ENT[i].pos=pos; ENT[i].neg=neg;
+        ENT[i].posZh=posZh; ENT[i].negZh=negZh;
         ENT[i].note=note; ENT[i].updated=t;
         ENT[i].model=mModel; ENT[i].cfg=mCfg;
         ENT[i].sampler=mSampler; ENT[i].seed=mSeed;
@@ -349,6 +365,7 @@ function doSave(){
     }
   }else{
     ENT.push({id:uid(),title:title,pos:pos,neg:neg,note:note,
+      posZh:posZh,negZh:negZh,
       model:mModel,cfg:mCfg,sampler:mSampler,seed:mSeed,created:t,updated:t});
   }
   saveItems(); render(); closeEdit();
@@ -416,6 +433,7 @@ function importFile(){
           ENT.push({
             id:uid(),title:String(x.title),pos:String(x.pos||''),
             neg:String(x.neg||''),note:String(x.note||''),
+            posZh:String(x.posZh||''),negZh:String(x.negZh||''),
             model:String(x.model||''),cfg:String(x.cfg||''),
             sampler:String(x.sampler||''),seed:String(x.seed||''),
             created:x.created||now(),updated:x.updated||now()
@@ -505,6 +523,7 @@ function pullRemote(){
       ENT.push({
         id:x.id||uid(),title:String(x.title),pos:String(x.pos||''),
         neg:String(x.neg||''),note:String(x.note||''),
+        posZh:String(x.posZh||''),negZh:String(x.negZh||''),
         model:String(x.model||''),cfg:String(x.cfg||''),
         sampler:String(x.sampler||''),seed:String(x.seed||''),
         created:x.created||now(),updated:x.updated||now()
